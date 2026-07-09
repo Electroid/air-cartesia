@@ -2,7 +2,7 @@
 
 A voice agent for a virtual airline. Call it to search live flights, compare fares, and book a real trip, all by voice. Built on [Cartesia Line](https://docs.cartesia.ai/line), in TypeScript.
 
-<img src="docs/air-cartesia.webp" alt="A phone call with the Air Cartesia voice agent" width="760">
+<img src="air-cartesia.webp" alt="A phone call with the Air Cartesia voice agent" width="760">
 
 ---
 
