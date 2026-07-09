@@ -1,4 +1,4 @@
-# Air Cartesia — runbook
+# Air Cartesia runbook
 
 A virtual-airline voice agent on [Cartesia Line](https://docs.cartesia.ai/line). Real flights, prices, and per-cabin seats; live tracking and weather; SQLite reservations; a Cartesia knowledge base. Only keys: Cartesia + Anthropic.
 
@@ -14,7 +14,7 @@ Set up and demo the Air Cartesia voice agent:
    cp .env.example .env and fill CARTESIA_API_KEY + ANTHROPIC_API_KEY (ask for missing).
 3. bun install at the repo root.
 4. cd quickstart-air-cartesia && bun run setup:kb && bun run setup:metrics && bun run talk
-   — that's a live voice call through my mic and speakers.
+   That's a live voice call through my mic and speakers.
 To ring my phone instead: find my mobile from Contacts
 (osascript -e 'tell application "Contacts" to get value of every phone of my card'),
 confirm it with me, then bun run call -- <number>.
@@ -25,7 +25,7 @@ confirm it with me, then bun run call -- <number>.
 | say | shows |
 |---|---|
 | "Flights from Seattle to San Francisco next Friday?" | real schedules + prices |
-| "Which is most reliable?" | real on-time records — she steers off the 10%-on-time flight |
+| "Which is most reliable?" | real on-time records; she steers off the 10%-on-time flight |
 | "How many seats in first?" | per-cabin fare ladder + seats-left |
 | "Book it for Jordan Rivera." | SQLite booking, code read back letter-by-letter |
 | "Can I bring my dog?" | knowledge-base retrieval |
@@ -43,18 +43,18 @@ cartesia status                # deployment state
 
 ## Flight data
 
-One source: a public airline search page ([alaskaair.com](https://www.alaskaair.com)) renders results into its HTML. A single GET returns it; we slice the itinerary region and hand it to Claude Haiku, which returns tool-ready JSON — schedules, the fare ladder, and seats-left per cabin. `search_flights` gives the cheapest fare; `flight_details` gives every cabin (a `seatsLeft` of 9 = "9 or more"; 1–2 is low; Saver = basic economy), on-time %, aircraft, and layovers. `track_flight` and `airport_weather` are separate zero-key APIs (adsbdb, adsb.lol, NOAA).
+One source: a public airline search page ([alaskaair.com](https://www.alaskaair.com)) renders results into its HTML. A single GET returns it; we slice the itinerary region and hand it to Claude Haiku, which returns tool-ready JSON: schedules, the fare ladder, and seats-left per cabin. `search_flights` gives the cheapest fare; `flight_details` gives every cabin (a `seatsLeft` of 9 means "9 or more"; 1 to 2 is low; Saver is basic economy), on-time %, aircraft, and layovers. `track_flight` and `airport_weather` are separate zero-key APIs (adsbdb, adsb.lol, NOAA).
 
-"Air Cartesia" is a fiction applied in the prompt only — real flight numbers (`AS 528`) flow through, and the prompt tells Skye to say "flight 528". Her personality and principles live at the top of [main.ts](main.ts).
+"Air Cartesia" is a fiction applied in the prompt only. Real flight numbers (`AS 528`) flow through, and the prompt tells Skye to say "flight 528". Her personality and principles live at the top of [main.ts](main.ts).
 
 ## Observability
 
-- **Dashboard** — play.cartesia.ai → air-cartesia → calls: transcripts, tool calls, audio.
-- **Metrics** — `bun run setup:metrics` registers three [LLM-judge metrics](https://docs.cartesia.ai/line/evaluations/metrics) (`csat`, `off_topic`, `flights_booked`), scored on every call.
-- **Knowledge base** — `bun run setup:kb` seeds policy docs, queried at call time with the call's scoped token.
+- **Dashboard:** play.cartesia.ai, then air-cartesia, then calls: transcripts, tool calls, audio.
+- **Metrics:** `bun run setup:metrics` registers four [LLM-judge metrics](https://docs.cartesia.ai/line/evaluations/metrics) (`csat`, `off_topic`, `flights_booked`, `hallucination`), scored on every call.
+- **Knowledge base:** `bun run setup:kb` seeds policy docs, queried at call time with the call's scoped token.
 
 ## Notes
 
-- The dashboard shows an empty system prompt — expected: this is a code-first agent (prompt + tools live in `main.ts`).
+- The dashboard shows an empty system prompt. That's expected: this is a code-first agent (prompt + tools live in `main.ts`).
 - Reservations are per-container on the edge. `track_flight` only finds flights airborne right now.
-- Human transfer is opt-in — set `HUMAN_TRANSFER_NUMBER` in `.env`.
+- Human transfer is opt-in: set `HUMAN_TRANSFER_NUMBER` in `.env`.

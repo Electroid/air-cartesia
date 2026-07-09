@@ -1,6 +1,6 @@
 # cartesia-js
 
-Build a [Cartesia Line](https://docs.cartesia.ai/line) voice agent in TypeScript — one that answers the phone, runs your tools, and talks back in real time. Define it with a prompt and a few functions; Cartesia runs the voice and hosts it on the edge. Zero dependencies.
+Build a [Cartesia Line](https://docs.cartesia.ai/line) voice agent in TypeScript: one that answers the phone, runs your tools, and talks back in real time. Define it with a prompt and a few functions; Cartesia runs the voice and hosts it on the edge. Zero dependencies.
 
 ## Your first agent
 
@@ -16,14 +16,14 @@ spawnAgent({
 
 That's a working voice agent. Talk to it right away with `cartesia chat 8000`, or deploy it and put a phone number on it. Cartesia listens, speaks, and handles turn-taking; your code owns the conversation. Replies stream, so it starts talking mid-sentence.
 
-Models resolve automatically from your environment — `ANTHROPIC_API_KEY`, then `OPENAI_API_KEY`, then a local [Ollama](https://ollama.com).
+Models resolve automatically from your environment: `ANTHROPIC_API_KEY`, then `OPENAI_API_KEY`, then a local [Ollama](https://ollama.com).
 
 ## What you can give it
 
-- **Tools** — plain functions with a JSON-Schema signature. Return data; the agent says it. Built-ins to hang up or warm-transfer to a human.
-- **[Knowledge bases](https://docs.cartesia.ai/line/knowledge-base)** — `knowledgeBase()` searches your agent's docs mid-call and answers from them.
-- **Caller context** — the caller's number and metadata reach your prompt and every tool, so returning callers can be recognized.
-- **[Call scoring](https://docs.cartesia.ai/line/evaluations/metrics)** — LLM-judged metrics on every transcript.
+- **Tools:** plain functions with a JSON-Schema signature. Return data; the agent says it. Built-ins to hang up or warm-transfer to a human.
+- **[Knowledge bases](https://docs.cartesia.ai/line/knowledge-base):** `knowledgeBase()` searches your agent's docs mid-call and answers from them.
+- **Caller context:** the caller's number and metadata reach your prompt and every tool, so returning callers can be recognized.
+- **[Call scoring](https://docs.cartesia.ai/line/evaluations/metrics):** LLM-judged metrics on every transcript.
 
 The [Air Cartesia quickstart](../quickstart-air-cartesia/README.md) puts all of these together into one agent you can call.
 
@@ -37,12 +37,12 @@ The one-call entry point.
 function spawnAgent(options: SpawnAgentOptions): AgentServer
 
 interface SpawnAgentOptions {
-  systemPrompt: string | ((ctx: CallContext) => string)   // per-call fn → personalize by caller
+  systemPrompt: string | ((ctx: CallContext) => string)   // per-call fn to personalize by caller
   introduction?: string | ((ctx: CallContext) => string)  // spoken first; "" waits for the caller
   tools?: Tool[]
   model?: ModelConfig            // omit to auto-resolve
   port?: number                  // default: $PORT, then 8000
-  preCall?: (body) => Promise<{ metadata?: Record<string, unknown> } | null>  // return null → reject
+  preCall?: (body) => Promise<{ metadata?: Record<string, unknown> } | null>  // return null to reject
 }
 ```
 
@@ -59,11 +59,11 @@ const takeOrder = tool({
     properties: { drink: { type: "string" }, size: { type: "string", enum: ["small", "large"] } },
     required: ["drink"],
   },
-  execute: (args, ctx) => ({ placed: true, drink: args.drink }),  // ctx.from = caller ID
+  execute: (args, ctx) => ({ placed: true, drink: args.drink }),  // ctx.from is the caller ID
 });
 ```
 
-Return **data, not prose** — objects are handed to the model, which verbalizes them. Return `{ result, emit }` to drive the call yourself (speak, hang up, transfer, log a metric). Built-ins: `endCall()`, `transferCall(number)`, `knowledgeBase()`.
+Return **data, not prose:** objects are handed to the model, which verbalizes them. Return `{ result, emit }` to drive the call yourself (speak, hang up, transfer, log a metric). Built-ins: `endCall()`, `transferCall(number)`, `knowledgeBase()`.
 
 ### `CallContext`
 
@@ -79,7 +79,7 @@ interface CallContext {
 }
 ```
 
-### `serve(getAgent)` — bring your own brain
+### `serve(getAgent)`: bring your own brain
 
 Skip the built-in LLM loop. An `Agent` is one generator that yields the messages your agent speaks; interruptions arrive as an `AbortSignal`.
 
@@ -108,10 +108,10 @@ bun run src/harness.ts 8000 "hello" "goodbye"         # scripted test, no audio
 | file | what it is |
 |---|---|
 | [`src/types.ts`](src/types.ts) | every message an agent sends and receives, fully typed |
-| [`src/app.ts`](src/app.ts) | `serve()` — the server your agent runs as |
+| [`src/app.ts`](src/app.ts) | `serve()`, the server your agent runs as |
 | [`src/runner.ts`](src/runner.ts) | turn-taking: transcripts in, speech out, interruptions handled |
 | [`src/agent.ts`](src/agent.ts) | the streaming LLM loop, `tool()`, and the built-in tools |
-| [`src/llm.ts`](src/llm.ts) | the model client — Anthropic, OpenAI-compatible, or Ollama — and `resolveModel()` |
+| [`src/llm.ts`](src/llm.ts) | the model client (Anthropic, OpenAI-compatible, or Ollama) and `resolveModel()` |
 | [`src/kb.ts`](src/kb.ts) | the `knowledgeBase()` retrieval tool |
 | [`bin/`](bin) | the `deploy`, `talk`, and `call` commands |
 
