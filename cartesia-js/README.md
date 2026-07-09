@@ -2,7 +2,7 @@
 
 Experimental TypeScript SDK for [Cartesia Line](https://docs.cartesia.ai/line) voice agents. Zero dependencies, [Bun](https://bun.com)-native, streaming. The `cartesia chat` client can't tell these agents from Python ones; they deploy to the managed edge and answer real calls.
 
-Protocol transcribed from `cartesia-line` 0.2.16. Not affiliated with Cartesia. Reverse-engineering trail: [../INVESTIGATION.md](../INVESTIGATION.md).
+Protocol transcribed from `cartesia-line` 0.2.16. Not affiliated with Cartesia.
 
 ## Quick start
 

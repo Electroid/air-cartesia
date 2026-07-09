@@ -1,49 +1,42 @@
-# Cartesia Line × TypeScript
+<p align="center">
+  <img src="docs/air-cartesia.webp" alt="A phone call with the Air Cartesia voice agent" width="760">
+</p>
 
-Experimental TypeScript support for [Cartesia Line](https://docs.cartesia.ai/line) voice agents: a [Bun](https://bun.com)-native SDK that speaks Line's wire protocol, plus an airline demo you can call on the phone.
+<h1 align="center">Cartesia Line × TypeScript</h1>
 
-Line ships a Python SDK, but its runtime is a small JSON-over-WebSocket protocol — nothing Python-specific. This repo reimplements it in TypeScript: the `cartesia` CLI can't tell these agents from Python ones, and they run on Cartesia's managed edge and answer real calls.
+<p align="center">
+  Experimental TypeScript SDK support for <a href="https://docs.cartesia.ai/line">Cartesia Line</a> voice agents.
+</p>
 
-| package | what |
-|---|---|
-| [cartesia-js/](cartesia-js/README.md) | the SDK — `spawnAgent()`, tools, edge deploy, terminal voice |
-| [quickstart-air-cartesia/](quickstart-air-cartesia/README.md) | Air Cartesia — an airline agent with live flights, reservations, a knowledge base, and call metrics |
+---
 
-## ⚡ One prompt to a phone call
+Line ships a Python SDK, but its runtime is a small JSON-over-WebSocket protocol — nothing about it is Python-specific. This repo reimplements it in TypeScript: the official `cartesia` CLI can't tell these agents from Python ones, and they deploy to Cartesia's managed edge and answer real phone calls.
 
-Clone the repo, open it in **Claude Code / Codex / Cursor**, and paste this:
+It comes with **Air Cartesia** (pictured) — an airline agent that books real flights over the phone and reads your confirmation code back letter by letter.
 
-```text
-Set up and run the Air Cartesia voice demo in this repo. Follow the runbook at
-quickstart-air-cartesia/PROMPT.md: install anything missing (Bun, the Cartesia
-CLI, sox), copy .env.example to a root .env and help me fill in my CARTESIA_API_KEY
-and ANTHROPIC_API_KEY (ask me for whichever you need), run `bun install`, then
-start `bun run talk` so I can talk to the agent. To ring my phone instead, use
-`bun run call -- <my number>`.
-```
+## Get started
 
-A couple of prompts later, your mic is on a live call with the agent. The full
-demo script — what to say, the metrics, deploy — is in
-[quickstart-air-cartesia/PROMPT.md](quickstart-air-cartesia/PROMPT.md).
-
-## Or set it up yourself
+Clone the repo and, from its root, run one line:
 
 ```sh
-curl -fsSL https://bun.sh/install | sh
-curl -fsSL https://cartesia.sh | sh
-brew install sox                     # mic + speakers for `talk`
+# Claude Code
+claude "Set up and run the Air Cartesia voice demo per quickstart-air-cartesia/PROMPT.md — install what's missing, help me put my Cartesia and Anthropic API keys in .env, then start a call so I can talk to the agent."
 
-bun install                          # Bun workspace — run once at the root
-cp .env.example .env                 # add CARTESIA_API_KEY + ANTHROPIC_API_KEY
-cartesia auth login <key>
-
-cd quickstart-air-cartesia && bun run talk
+# …or Codex
+codex "Set up and run the Air Cartesia voice demo per quickstart-air-cartesia/PROMPT.md — install what's missing, help me put my Cartesia and Anthropic API keys in .env, then start a call so I can talk to the agent."
 ```
 
-`bun run deploy` ships to the edge (US/EU/APAC); `bun run call -- +1XXXXXXXXXX` rings a real phone.
+A prompt or two later, your mic is on a live call. Prefer to wire it up by hand? Follow [`quickstart-air-cartesia`](quickstart-air-cartesia/README.md).
+
+## What's inside
+
+| package | what it is |
+|---|---|
+| [**cartesia-js**](cartesia-js/README.md) | The SDK — `spawnAgent()`, tools, automatic model resolution, edge deploy, and a terminal voice client. Zero dependencies. |
+| [**quickstart-air-cartesia**](quickstart-air-cartesia/README.md) | Air Cartesia — the airline agent: live flights, per-cabin fares, reservations, a knowledge base, and LLM-judged call metrics. |
 
 ## How it works
 
-An agent is any process serving `POST /chats`, `GET /status`, and a WebSocket `/ws`, exchanging ~18 JSON message types. Audio never reaches your code — Cartesia runs STT, TTS, and turn-taking and sends transcripts. Cartesia's builder only accepts Python, so deploy stages a small Python relay that forwards to your bundled Bun agent. Details: [INVESTIGATION.md](INVESTIGATION.md).
+An agent is any process that serves `POST /chats`, `GET /status`, and a WebSocket at `/ws`, trading ~18 small JSON message types. Audio never touches your code — Cartesia runs speech-to-text, text-to-speech, and turn-taking, and hands you transcripts. For deployment, Cartesia's builder currently accepts only Python, so the SDK stages a small Python relay that forwards each call to your compiled agent. Your code stays 100% TypeScript.
 
-Not affiliated with Cartesia.
+<sub>Not affiliated with Cartesia.</sub>
