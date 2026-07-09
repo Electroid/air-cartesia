@@ -1,0 +1,19 @@
+# Secrets — never commit
+.env
+.env.*
+!.env.example
+
+# Internal working material (not part of the shareable repo)
+lab/
+DEMO-SUMMARY.md
+cartesia-research-notes.md
+
+# Runtime artifacts
+node_modules/
+.cache/
+.cartesia/
+.cartesia-deploy/
+*.db
+
+# Local Claude Code config
+.claude/

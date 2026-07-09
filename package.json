@@ -1,0 +1,7 @@
+{
+  "name": "cartesia-line-ts",
+  "private": true,
+  "type": "module",
+  "workspaces": ["cartesia-js", "quickstart-air-cartesia"],
+  "engines": { "bun": ">=1.4.0" }
+}

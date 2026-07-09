@@ -1,0 +1,5 @@
+.cache/
+.cartesia-deploy/
+reservations.db
+node_modules/
+.cartesia/

@@ -1,0 +1,15 @@
+[project]
+name = "cartesia-js-relay"
+version = "0.1.0"
+description = "Edge relay: satisfies Cartesia's Python builder, forwards calls to a Bun/TypeScript Line agent"
+requires-python = ">=3.10"
+dependencies = [
+    "cartesia-line==0.2.16",
+    # Direct imports of relay.py (today these also arrive transitively via
+    # cartesia-line; declared so an SDK dependency change can't break us).
+    "aiohttp>=3.9,<4",
+    "loguru>=0.7,<1",
+]
+
+[tool.setuptools]
+py-modules = ["main"]
