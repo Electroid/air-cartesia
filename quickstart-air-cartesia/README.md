@@ -1,53 +1,49 @@
 # Air Cartesia ✈
 
-An airline voice agent on [Cartesia Line](https://docs.cartesia.ai/line), in TypeScript. Real flights, prices, and seats-left by cabin — pulled live and read back over the phone. Nothing is hardcoded except the model that reads the data.
-
-The whole agent is one `spawnAgent()` call: [main.ts](main.ts).
-
-## Run it
-
-```sh
-# from the repo root:
-bun install                    # once (Bun workspace)
-cp .env.example .env           # add CARTESIA_API_KEY + ANTHROPIC_API_KEY
-cartesia auth login <key>
-
-cd quickstart-air-cartesia
-bun run talk                   # live voice call in your terminal
-```
-
-Keys auto-load from the repo-root `.env`. The agent and its phone number are created on first use. Other ways in: `bun run call -- +1XXXXXXXXXX` (rings a phone) · `bun start` + `cartesia chat 8000` (text).
-
-## What it does
+A voice agent for a virtual airline, built on [Cartesia Line](https://docs.cartesia.ai/line). Call it and it books you onto real flights — quoting live fares, flagging the last seat in a cabin, and reading your confirmation code back letter by letter. It's one `spawnAgent()` call in [main.ts](main.ts), and a tour of what a real Line agent can do.
 
 ```
 you:   flights from Seattle to San Francisco next Friday?
 skye:  Flight 528 at 8:53, nonstop, from $248 — one seat left in Main.
-you:   how many seats in first?
+you:   how many in first?
 skye:  Four in First at $348. First's wide open; Main's down to one.
 you:   book first for Jordan Rivera
 skye:  Booked — confirmation X, 3, C, J, R, L.
 ```
 
-Also: reliability (*"which is most reliable?"* → real on-time records), live tracking, airport weather, pet policy (knowledge base), and returning-caller recognition by phone number.
+## What it does — and where it lives
 
-## Deploy
+Every capability maps to a small, readable slice of the code:
+
+| the agent can… | how | code |
+|---|---|---|
+| **Find real flights** — schedules, prices, per-cabin fares, seats left | a fast model reads a live airline search page; no flight API, no signup | [`data/alaska.ts`](src/data/alaska.ts), [`tools/flights.ts`](src/tools/flights.ts) |
+| **Reason about dates** — "next Friday", "the 15th", "in three weeks" | a deterministic date tool, so the model never guesses the calendar | [`tools/datetime.ts`](src/tools/datetime.ts) |
+| **Recognize callers** — "what's on file for me?" | reservations in SQLite, keyed to the caller ID Line passes in | [`data/db.ts`](src/data/db.ts), [`tools/reservations.ts`](src/tools/reservations.ts) |
+| **Answer policy questions** — bags, changes, pets | a Cartesia [knowledge base](https://docs.cartesia.ai/line/knowledge-base), searched at call time | [`scripts/seed-kb.ts`](scripts/seed-kb.ts) |
+| **Track a flight and check weather** live | zero-key public data (ADS-B, NOAA) | [`data/live-flights.ts`](src/data/live-flights.ts) |
+| **Be graded on every call** — CSAT, on-topic, bookings, hallucinations | LLM-judged [evaluation metrics](https://docs.cartesia.ai/line/evaluations/metrics) | [`scripts/setup-metrics.ts`](scripts/setup-metrics.ts) |
+
+The prompt, the tools, and the per-caller personalization all live in one file: [main.ts](main.ts).
+
+## Run it
 
 ```sh
-bun run deploy        # bundle + ship to US/EU/APAC
-cartesia status       # wait for Ready
+# from the repo root
+bun install
+cp .env.example .env          # CARTESIA_API_KEY + ANTHROPIC_API_KEY
+cartesia auth login <key>
+
+cd quickstart-air-cartesia
+bun run talk                  # a live voice call in your terminal
 ```
 
-Runbook — what to say, metrics, observability: [PROMPT.md](PROMPT.md).
+The agent and its phone number are created on first use. From there: `bun run call -- +1XXXXXXXXXX` rings a real phone, and `bun run deploy` ships it to the US, EU, and APAC.
 
-## Files
+## Good to know
 
-| file | |
-|---|---|
-| [main.ts](main.ts) | the agent: prompt, intro, tools |
-| [src/tools/](src/tools/) | flights (search / details / track / weather), reservations |
-| [src/data/alaska.ts](src/data/alaska.ts) | Haiku extracts schedules + fares + per-cabin seats from a public search page |
-| [src/data/live-flights.ts](src/data/live-flights.ts) | zero-key live tracking + weather (adsbdb, adsb.lol, NOAA) |
-| [src/data/db.ts](src/data/db.ts) · [airports.ts](src/data/airports.ts) | bun:sqlite reservations · airport index |
+- **[PROMPT.md](PROMPT.md)** — the full demo script: what to say, the metrics, and how to watch a call.
+- **[../cartesia-js](../cartesia-js/README.md)** — the SDK it's built on.
+- Air Cartesia is a white-label: the flights, times, and prices are real; the airline name is applied in the prompt.
 
-The SDK underneath: [../cartesia-js](../cartesia-js/README.md).
+Cartesia handles the voice on every turn — you just return data and let the agent speak it.

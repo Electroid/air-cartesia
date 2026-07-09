@@ -1,10 +1,8 @@
 # cartesia-js
 
-Experimental TypeScript SDK for [Cartesia Line](https://docs.cartesia.ai/line) voice agents. Zero dependencies, [Bun](https://bun.com)-native, streaming. The `cartesia chat` client can't tell these agents from Python ones; they deploy to the managed edge and answer real calls.
+Build a [Cartesia Line](https://docs.cartesia.ai/line) voice agent in TypeScript — one that answers the phone, runs your tools, and talks back in real time. Define it with a prompt and a few functions; Cartesia runs the voice and hosts it on the edge. Zero dependencies.
 
-Protocol transcribed from `cartesia-line` 0.2.16. Not affiliated with Cartesia.
-
-## Quick start
+## Your first agent
 
 ```ts
 import { spawnAgent, endCall } from "cartesia-js";
@@ -16,86 +14,105 @@ spawnAgent({
 });
 ```
 
-```sh
-cartesia chat 8000
-```
+That's a working voice agent. Talk to it right away with `cartesia chat 8000`, or deploy it and put a phone number on it. Cartesia listens, speaks, and handles turn-taking; your code owns the conversation. Replies stream, so it starts talking mid-sentence.
 
-Models are zero-config: `ANTHROPIC_API_KEY` → `OPENAI_API_KEY` → local [Ollama](https://ollama.com). Responses stream — the agent speaks each sentence as it's generated.
+Models resolve automatically from your environment — `ANTHROPIC_API_KEY`, then `OPENAI_API_KEY`, then a local [Ollama](https://ollama.com).
+
+## What you can give it
+
+- **Tools** — plain functions with a JSON-Schema signature. Return data; the agent says it. Built-ins to hang up or warm-transfer to a human.
+- **[Knowledge bases](https://docs.cartesia.ai/line/knowledge-base)** — `knowledgeBase()` searches your agent's docs mid-call and answers from them.
+- **Caller context** — the caller's number and metadata reach your prompt and every tool, so returning callers can be recognized.
+- **[Call scoring](https://docs.cartesia.ai/line/evaluations/metrics)** — LLM-judged metrics on every transcript.
+
+The [Air Cartesia quickstart](../quickstart-air-cartesia/README.md) puts all of these together into one agent you can call.
 
 ## API
 
 ### `spawnAgent(options)`
 
-| option | type | |
-|---|---|---|
-| `systemPrompt` | `string \| (ctx) => string` | per-call fn receives the `CallContext` (`ctx.from` = caller ID) |
-| `introduction` | `string \| (ctx) => string` | spoken at start; `""` waits for the caller |
-| `tools` | `Tool[]` | |
-| `model` | `ModelConfig?` | omit to auto-resolve |
-| `port` | `number?` | default `$PORT`, then 8000 |
-| `preCall` | `(body) => {metadata?} \| null` | return `null` to reject a call with 403 |
+The one-call entry point.
 
-### `tool({...})`
+```ts
+function spawnAgent(options: SpawnAgentOptions): AgentServer
 
-A plain function with a JSON-Schema signature. Return **data, not prose** — the model verbalizes it.
+interface SpawnAgentOptions {
+  systemPrompt: string | ((ctx: CallContext) => string)   // per-call fn → personalize by caller
+  introduction?: string | ((ctx: CallContext) => string)  // spoken first; "" waits for the caller
+  tools?: Tool[]
+  model?: ModelConfig            // omit to auto-resolve
+  port?: number                  // default: $PORT, then 8000
+  preCall?: (body) => Promise<{ metadata?: Record<string, unknown> } | null>  // return null → reject
+}
+```
+
+### `tool({ ... })`
 
 ```ts
 import { tool } from "cartesia-js";
 
 const takeOrder = tool({
   name: "take_order",
-  description: "Record the drink order.",
+  description: "Record the customer's drink order.",
   parameters: {
     type: "object",
     properties: { drink: { type: "string" }, size: { type: "string", enum: ["small", "large"] } },
     required: ["drink"],
   },
-  execute: (args, ctx) => ({ placed: true, drink: args.drink }),
+  execute: (args, ctx) => ({ placed: true, drink: args.drink }),  // ctx.from = caller ID
 });
 ```
 
-Return `{ result, emit }` to put wire messages on the call directly (hang up, transfer, log a metric). Built-ins: `endCall()`, `transferCall(number)`, `knowledgeBase()` ([KB docs](https://docs.cartesia.ai/line/knowledge-base)).
+Return **data, not prose** — objects are handed to the model, which verbalizes them. Return `{ result, emit }` to drive the call yourself (speak, hang up, transfer, log a metric). Built-ins: `endCall()`, `transferCall(number)`, `knowledgeBase()`.
 
-### `serve(getAgent, options)`
+### `CallContext`
 
-Lower-level — bring your own brain. An `Agent` is one generator that yields wire messages; barge-in arrives as an `AbortSignal`.
+Passed to per-call prompts and every tool:
+
+```ts
+interface CallContext {
+  from: string           // caller ID, or "unknown"
+  to: string
+  callId: string
+  metadata: Record<string, unknown>
+  agentToken?: string    // scoped token for Cartesia API calls (e.g. knowledge-base queries)
+}
+```
+
+### `serve(getAgent)` — bring your own brain
+
+Skip the built-in LLM loop. An `Agent` is one generator that yields the messages your agent speaks; interruptions arrive as an `AbortSignal`.
 
 ```ts
 import { serve, type Agent } from "cartesia-js";
 
-const parrot: Agent = {
+const echo: Agent = {
   async *handleTurn(trigger) {
     if (trigger.kind === "user_turn_ended") yield { type: "message", content: `You said: ${trigger.text}` };
   },
 };
-serve(() => parrot);   // getAgent runs once per call
+serve(() => echo);  // getAgent runs once per call
 ```
 
 ## Commands
 
 ```sh
-bun run bin/deploy.ts main.ts --agent-name my-agent   # bundle + deploy to the edge
-bun run bin/talk.ts --agent-name my-agent             # mic + speakers (needs sox)
-bun run bin/call.ts main.ts +1XXXXXXXXXX              # ring a phone, logs stream live
+bun run bin/deploy.ts main.ts --agent-name my-agent   # deploy to the edge, behind a phone number
+bun run bin/talk.ts --agent-name my-agent             # talk from your terminal (mic + speakers)
+bun run bin/call.ts main.ts +1XXXXXXXXXX             # ring a real phone, transcript streams live
 bun run src/harness.ts 8000 "hello" "goodbye"         # scripted test, no audio
 ```
 
-`deploy` finds-or-creates the agent, bundles (`bun build --target bun`), and runs `cartesia deploy`. Cartesia's builder only accepts Python, so the artifact includes [deploy/relay.py](deploy/relay.py) — a Python `VoiceAgentApp` that forwards to your Bun agent. `talk`/`call` use the [Calls API](https://docs.cartesia.ai/line/integrations/websocket-api).
+## The code
 
-## Layout
-
-| file | |
+| file | what it is |
 |---|---|
-| `src/types.ts` | the wire protocol (7 input / 10 output messages) |
-| `src/app.ts` | `serve()` — HTTP + WS on `Bun.serve` |
-| `src/runner.ts` | turn-taking, barge-in, `agent_speech` reconciliation |
-| `src/agent.ts` | `LlmAgent` + tool loop, `tool()`, built-ins |
-| `src/llm.ts` | streaming client (Anthropic + OpenAI-compatible) + `resolveModel()` |
-| `src/kb.ts` · `src/log.ts` · `src/harness.ts` | KB tool · call log · test client |
-| `bin/*.ts` · `deploy/relay.py` | the commands · the edge relay |
+| [`src/types.ts`](src/types.ts) | every message an agent sends and receives, fully typed |
+| [`src/app.ts`](src/app.ts) | `serve()` — the server your agent runs as |
+| [`src/runner.ts`](src/runner.ts) | turn-taking: transcripts in, speech out, interruptions handled |
+| [`src/agent.ts`](src/agent.ts) | the streaming LLM loop, `tool()`, and the built-in tools |
+| [`src/llm.ts`](src/llm.ts) | the model client — Anthropic, OpenAI-compatible, or Ollama — and `resolveModel()` |
+| [`src/kb.ts`](src/kb.ts) | the `knowledgeBase()` retrieval tool |
+| [`bin/`](bin) | the `deploy`, `talk`, and `call` commands |
 
-## Limitations
-
-- Bun-only (`Bun.serve` WebSocket).
-- No MCP client; tool traces aren't threaded across turns.
-- Managed deploy needs the Python relay until Cartesia accepts JS builds.
+<sub>Runs on <a href="https://bun.com">Bun</a>. Community project, not affiliated with Cartesia.</sub>
